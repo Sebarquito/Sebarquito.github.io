@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herramientas de Química Analítica y Ciencia del Suelo</title>
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --text: #262320;
+      --muted: #665e57;
+      --accent: #a65233;
+      --accent-hover: #873f25;
+      --border: #e6dfd8;
+      --tag-bg: #f3ebe4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 0 36px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: var(--muted);
+      max-width: 680px;
+      font-size: 1.05rem;
+    }
+
+    .nav-links {
+      margin-top: 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 9px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-outline {
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    main { padding: 40px 0; }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 20px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      background: var(--tag-bg);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.93rem;
+      margin-bottom: 18px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .support-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .support-box p {
+      color: var(--muted);
+      margin: 8px 0 16px;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    footer p + p { margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <h1>Software Científico y Herramientas Analíticas</h1>
+      <p>
+        Colección de aplicaciones de escritorio y utilidades web para el procesamiento de datos cromatográficos,
+        validación analítica y química ambiental.
+      </p>
+      <div class="nav-links">
+        <a class="btn btn-primary" href="#herramientas">Ver herramientas</a>
+        <a class="btn btn-outline" href="https://github.com/TU_USUARIO" target="_blank">Perfil de GitHub</a>
+        <a class="btn btn-outline" href="#apoyo">Apoyar el proyecto</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="herramientas">
+      <h2>Herramientas disponibles</h2>
+      <div class="grid">
+
+        <!-- TARJETA 1: HPLC-DAD -->
+        <article class="card">
+          <div>
+            <div class="tags">
+              <span class="tag">Python 3.12</span>
+              <span class="tag">Escritorio</span>
+              <span class="tag">HPLC-DAD</span>
+            </div>
+            <h3>Analizador HPLC-DAD Pro</h3>
+            <p>
+              Integración en lote de archivos nativos <code>.D</code> (canales <code>.ch</code> y espectros <code>.uv</code>).
+              Incluye configuración multianalito, ajuste manual de línea base, calibración OLS y ponderada (1/x, 1/x²),
+              cálculo de LOD/LOQ, %RSD y exportación estructurada a Excel.
+            </p>
+          </div>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="https://github.com/TU_USUARIO/TU_REPO/archive/refs/heads/main.zip">Descargar ZIP</a>
+            <a class="btn btn-outline" href="https://github.com/TU_USUARIO/TU_REPO" target="_blank">Ver código</a>
+          </div>
+        </article>
+
+        <!-- TARJETA 2: PLANTILLA PARA FUTURA HERRAMIENTA WEB -->
+        <article class="card">
+          <div>
+            <div class="tags">
+              <span class="tag">Web (HTML/JS)</span>
+              <span class="tag">Próximamente</span>
+            </div>
+            <h3>Calculadora Analítica y de Recuperación</h3>
+            <p>
+              Utilidad directa en navegador para factores de dilución, conversión de unidades (ppm a µM)
+              y cálculo de porcentajes de recuperación en extracciones de matrices ambientales.
+            </p>
+          </div>
+          <div class="card-actions">
+            <a class="btn btn-outline" href="#">En desarrollo</a>
+          </div>
+        </article>
+
+        <!-- Para agregar un nuevo software, duplica un bloque <article class="card">...</article> aquí -->
+
+      </div>
+    </section>
+
+    <section id="apoyo" class="support-box">
+      <h3>Apoyo y contribuciones</h3>
+      <p>
+        Estas herramientas se desarrollan de forma independiente para facilitar el análisis de datos en laboratorio.
+        Si ahorran tiempo en tu investigación o flujo de trabajo, puedes apoyar su mantenimiento y nuevas funciones.
+      </p>
+      <div class="card-actions">
+        <!-- Reemplaza los enlaces "#" por tu perfil de Ko-fi, Buy Me a Coffee o PayPal -->
+        <a class="btn btn-primary" href="#" target="_blank">Donar vía Ko-fi / PayPal</a>
+        <a class="btn btn-outline" href="https://github.com/TU_USUARIO" target="_blank">Reportar mejora en GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>Aviso legal:</strong> Las herramientas publicadas en este sitio son desarrollos independientes sin afiliación,
+        patrocinio ni respaldo de Agilent Technologies u otros fabricantes de instrumentación analítica.
+      </p>
+      <p>
+        <strong>Licencias de terceros:</strong> El módulo de lectura cromatográfica utiliza <code>rainbow-api</code> bajo licencia LGPLv3,
+        junto con librerías científicas de código abierto (NumPy, Pandas, SciPy, Matplotlib, OpenPyXL).
+      </p>
+    </div>
+  </footer>
+
+</body>
+</html>
