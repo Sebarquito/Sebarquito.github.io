@@ -1,0 +1,1663 @@
+
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analizador HPLC-DAD | Soluciones Científicas</title>
+
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- SheetJS para exportación a Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+  </style>
+</head>
+<body class="bg-neutral-950 text-neutral-200 antialiased overflow-hidden">
+
+  <!-- Contenedor principal -->
+  <div id="app" class="flex h-screen w-full overflow-hidden">
+
+    <!-- Barra superior móvil -->
+    <header class="lg:hidden fixed top-0 left-0 right-0 h-16 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between px-4 z-40">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-sky-500 p-1.5 rounded-lg text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 16c1.5 0 2.5-9 4-9s2.5 9 4 9 2-3 4-3" />
+          </svg>
+        </div>
+        <span class="text-lg font-bold text-white tracking-tight">Analizador HPLC-DAD</span>
+      </div>
+      <button id="btn-mobile-menu" class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition" aria-label="Abrir menú">
+        <svg id="icon-menu-open" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+        <svg id="icon-menu-close" class="w-6 h-6 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Fondo oscuro móvil -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+    <!-- Barra lateral fija -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-neutral-900 border-r border-neutral-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Encabezado de marca -->
+      <div class="p-5 border-b border-neutral-800 flex items-center gap-3 h-16 lg:h-auto shrink-0">
+        <div class="bg-sky-500 p-2 rounded-lg text-white shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 16c1.5 0 2.5-9 4-9s2.5 9 4 9 2-3 4-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-white leading-tight">Analizador HPLC-DAD</h1>
+          <p class="text-[11px] text-neutral-400 mt-0.5">Integración y Cuantificación</p>
+        </div>
+      </div>
+
+      <!-- Navegación principal -->
+      <nav id="sidebar-nav" class="flex-1 py-4 px-3 space-y-1.5 overflow-y-auto custom-scrollbar">
+        <!-- Generado dinámicamente -->
+      </nav>
+
+      <!-- Estado rápido del lote -->
+      <div class="px-4 py-3 border-t border-neutral-800/80 bg-neutral-950/40 text-xs space-y-1">
+        <div class="flex justify-between text-neutral-400">
+          <span>Corridas cargadas:</span>
+          <span id="sidebar-count-total" class="font-mono font-bold text-white">0</span>
+        </div>
+        <div class="flex justify-between text-neutral-400">
+          <span>Estándares / Muestras:</span>
+          <span id="sidebar-count-split" class="font-mono font-bold text-sky-400">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- Pie de barra lateral -->
+      <div class="p-4 border-t border-neutral-800 space-y-2.5 shrink-0 bg-neutral-900/90">
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors">
+          <span>&larr; Soluciones Científicas</span>
+        </a>
+        <p class="text-[10px] text-neutral-500 leading-relaxed">
+          Uso académico <em>as-is</em>. Procesamiento 100% local en el navegador; sin afiliación con fabricantes.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Área de contenido principal -->
+    <main id="main-content" class="flex-1 overflow-y-auto bg-neutral-950 relative w-full pt-16 lg:pt-0 custom-scrollbar">
+      <!-- Renderizado dinámico según la vista activa -->
+    </main>
+  </div>
+
+  <!-- Contenedor de notificaciones (Toasts) -->
+  <div id="toast-container" class="fixed top-20 lg:top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Inputs ocultos para carga de archivos y carpetas -->
+  <input id="input-folder" type="file" webkitdirectory directory multiple class="hidden" />
+  <input id="input-files" type="file" multiple accept=".ch,.csv,.txt" class="hidden" />
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT PURO, SIN COMPILACIÓN)            -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    /* =======================================================================
+       1. CONSTANTES Y ESTADO GLOBAL
+       ======================================================================= */
+
+    const TRACE_COLORS = [
+      '#38bdf8', // sky-400
+      '#818cf8', // indigo-400
+      '#34d399', // emerald-400
+      '#fbbf24', // amber-400
+      '#f472b6', // pink-400
+      '#a78bfa', // violet-400
+      '#2dd4bf', // teal-400
+      '#fb7185', // rose-400
+      '#60a5fa', // blue-400
+      '#facc15', // yellow-400
+    ];
+
+    const NAV_ITEMS = [
+      {
+        id: 'chromatograms',
+        label: 'Cromatogramas e Integración',
+        icon: '<path d="M3 3v18h18"/><path d="M7 16c1.5 0 2.5-9 4-9s2.5 9 4 9 2-3 4-3"/>',
+      },
+      {
+        id: 'calibration',
+        label: 'Curva de Calibración y Cuantificación',
+        icon: '<path d="M3 3v18h18"/><circle cx="8" cy="15" r="1.5" fill="currentColor"/><circle cx="13" cy="11" r="1.5" fill="currentColor"/><circle cx="18" cy="6" r="1.5" fill="currentColor"/><line x1="6" y1="17" x2="19" y2="5" stroke-dasharray="2 2"/>',
+      },
+      {
+        id: 'export',
+        label: 'Exportación y Resumen',
+        icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      },
+    ];
+
+    const state = {
+      activeTab: 'chromatograms',
+      analyteName: 'Sulfametazina (SMZ)',
+      concUnit: 'mg/L',
+      rtStart: 4.45,
+      rtEnd: 5.15,
+      regressionModel: 'ols', // 'ols' | 'w1x' | 'w1x2'
+      runs: [],
+      // Cada corrida tiene:
+      // { id, name, folder, format, times: Float64Array, signals: Float64Array,
+      //   visible: boolean, color: string, type: 'Estándar'|'Muestra'|'Blanco',
+      //   conc: string, df: number, peakRt: number|null, height: number|null, area: number|null }
+    };
+
+    /* =======================================================================
+       2. UTILIDADES GENERALES Y TOASTS
+       ======================================================================= */
+
+    function generateId() {
+      return 'run-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styleMap = {
+        success: 'bg-emerald-950/95 border-emerald-500/80 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500/80 text-amber-100',
+        error: 'bg-red-950/95 border-red-500/80 text-red-100',
+      };
+      const iconMap = { success: '✓', warning: '!', error: '✕' };
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-start gap-2.5 transition-opacity duration-300 ${styleMap[type] || styleMap.success}`;
+      el.innerHTML = `<span class="font-bold shrink-0 mt-0.5">${iconMap[type] || '✓'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    /* =======================================================================
+       3. PARSER BINARIO DE ARCHIVOS .CH (VERSIONES 179/181 Y 130/131)
+       ======================================================================= */
+
+    /**
+     * Lee una cadena Pascal (1 byte de longitud + bytes ASCII) en un DataView.
+     */
+    function readPascalString(view, offset, maxLen = 16) {
+      if (offset >= view.byteLength) return '';
+      const len = Math.min(view.getUint8(offset), maxLen, view.byteLength - offset - 1);
+      let out = '';
+      for (let i = 0; i < len; i++) {
+        out += String.fromCharCode(view.getUint8(offset + 1 + i));
+      }
+      return out.trim();
+    }
+
+    /**
+     * Decodifica la compresión delta big-endian usada en versiones 130, 131 y 181.
+     */
+    function decodeDeltaCompression(view, dataOffset) {
+      const values = [];
+      let pos = dataOffset;
+      let currentVal = 0;
+      let currentDelta = 0;
+
+      while (pos + 2 <= view.byteLength) {
+        const marker = view.getInt16(pos, false); // big-endian
+        pos += 2;
+
+        if (marker === -32768) {
+          // 0x8000: valor absoluto en los siguientes 4 bytes (int32 BE) o reinicio
+          if (pos + 4 <= view.byteLength) {
+            currentVal = view.getInt32(pos, false);
+            pos += 4;
+            currentDelta = 0;
+            values.push(currentVal);
+          } else {
+            break;
+          }
+        } else if (marker === 0x7fff) {
+          // 32767: salto de segmento / fin de bloque en algunas variantes
+          if (pos + 4 <= view.byteLength) {
+            currentVal = view.getInt32(pos, false);
+            pos += 4;
+            currentDelta = 0;
+            values.push(currentVal);
+          } else {
+            break;
+          }
+        } else {
+          // Segunda derivada / delta acumulado
+          currentDelta += marker;
+          currentVal += currentDelta;
+          values.push(currentVal);
+        }
+      }
+      return values;
+    }
+
+    /**
+     * Parsea un archivo binario .ch (versiones 179, 181, 130, 131).
+     * Devuelve { times: Float64Array (min), signals: Float64Array (mAU), version: string }.
+     */
+    function parseBinaryCH(buffer) {
+      const view = new DataView(buffer);
+      if (view.byteLength < 6144) {
+        throw new Error('Archivo .ch demasiado pequeño o truncado.');
+      }
+
+      const versionStr = readPascalString(view, 0, 8);
+      const versionNum = parseInt(versionStr, 10);
+      const supported = [179, 181, 130, 131, 81];
+
+      if (!supported.includes(versionNum)) {
+        throw new Error(`Versión .ch no reconocida ("${versionStr || 'desconocida'}").`);
+      }
+
+      // Tiempos de inicio y fin en milisegundos (offset estándar 0x11A = 282 y 0x11E = 286)
+      let startMs = view.getInt32(0x11a, false);
+      let endMs = view.getInt32(0x11e, false);
+
+      // Respaldo si el encabezado usa offset alternativo (algunas variantes 130/81)
+      if (!(endMs > startMs) || startMs < 0 || endMs > 36000000) {
+        startMs = 0;
+        endMs = 600000; // 10 min por defecto si no se pudo leer
+      }
+
+      // Factor de escala (slope) en offset 0x127C (4732, float64 BE)
+      let slope = 1.0;
+      if (0x127c + 8 <= view.byteLength) {
+        const rawSlope = view.getFloat64(0x127c, false);
+        if (isFinite(rawSlope) && rawSlope !== 0 && Math.abs(rawSlope) < 1e6) {
+          slope = rawSlope;
+        }
+      }
+
+      // Offset de inicio de datos (0x1800 = 6144 para 179/181/130/131)
+      const dataOffset = versionNum === 81 ? 0x1000 : 0x1800;
+      let rawSignals = [];
+
+      if (versionNum === 179) {
+        // Versión 179: arreglo continuo de float64 (little-endian)
+        const count = Math.floor((view.byteLength - dataOffset) / 8);
+        rawSignals = new Array(count);
+        for (let i = 0; i < count; i++) {
+          rawSignals[i] = view.getFloat64(dataOffset + i * 8, true);
+        }
+      } else {
+        // Versiones 181, 130, 131: compresión delta big-endian
+        rawSignals = decodeDeltaCompression(view, dataOffset);
+      }
+
+      if (rawSignals.length < 5) {
+        throw new Error('No se pudieron extraer puntos de señal válidos del archivo .ch.');
+      }
+
+      const n = rawSignals.length;
+      const startMin = startMs / 60000;
+      const endMin = endMs / 60000;
+      const dt = n > 1 ? (endMin - startMin) / (n - 1) : 0;
+
+      const times = new Float64Array(n);
+      const signals = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        times[i] = startMin + i * dt;
+        signals[i] = rawSignals[i] * slope;
+      }
+
+      return { times, signals, version: String(versionNum) };
+    }
+
+    /* =======================================================================
+       4. PARSER ROBUSTO DE ARCHIVOS .CSV / .TXT
+       ======================================================================= */
+
+    /**
+     * Detecta automáticamente separador (tabulador, punto y coma o coma) y decimal (. o ,).
+     */
+    function parseDelimitedText(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+      if (lines.length < 3) {
+        throw new Error('El archivo de texto no contiene suficientes filas de datos.');
+      }
+
+      // Detectar delimitador en las primeras 20 líneas que parezcan numéricas
+      let delimiter = ',';
+      let useCommaDecimal = false;
+
+      for (let i = 0; i < Math.min(lines.length, 30); i++) {
+        const line = lines[i];
+        if (line.includes('\t')) {
+          delimiter = '\t';
+          useCommaDecimal = /\d,\d/.test(line);
+          break;
+        }
+        if (line.includes(';')) {
+          delimiter = ';';
+          useCommaDecimal = /\d,\d/.test(line);
+          break;
+        }
+        if (line.includes(',')) {
+          const parts = line.split(',');
+          if (parts.length >= 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+            delimiter = ',';
+            useCommaDecimal = false;
+            break;
+          }
+        }
+      }
+
+      const tArr = [];
+      const yArr = [];
+
+      const toNum = (token) => {
+        if (!token) return NaN;
+        const clean = token.replace(/^["']|["']$/g, '').trim();
+        return parseFloat(useCommaDecimal ? clean.replace(',', '.') : clean);
+      };
+
+      for (const line of lines) {
+        const parts = delimiter === '\t' ? line.split(/\t+/) : line.split(delimiter);
+        if (parts.length < 2) continue;
+        const t = toNum(parts[0]);
+        const y = toNum(parts[1]);
+        if (isFinite(t) && isFinite(y)) {
+          tArr.push(t);
+          yArr.push(y);
+        }
+      }
+
+      if (tArr.length < 5) {
+        throw new Error('No se encontraron columnas numéricas (Tiempo, Señal) válidas.');
+      }
+
+      return {
+        times: Float64Array.from(tArr),
+        signals: Float64Array.from(yArr),
+      };
+    }
+
+    /* =======================================================================
+       5. GENERADOR DE SECUENCIA DE EJEMPLO (5 ESTÁNDARES + 2 MUESTRAS)
+       ======================================================================= */
+
+    /**
+     * Genera un pico cromatográfico asimétrico realista (gaussiano con leve cola).
+     */
+    function syntheticPeak(t, rt, height, sigma) {
+      const dx = t - rt;
+      const effSigma = dx > 0 ? sigma * 1.22 : sigma;
+      return height * Math.exp(-0.5 * Math.pow(dx / effSigma, 2));
+    }
+
+    function loadExampleSequence() {
+      const specs = [
+        { name: 'STD_0.5_ppm.ch', type: 'Estándar', conc: '0.5', df: 1, height: 14.2, rtShift: -0.01 },
+        { name: 'STD_1.0_ppm.ch', type: 'Estándar', conc: '1.0', df: 1, height: 28.5, rtShift: 0.00 },
+        { name: 'STD_2.5_ppm.ch', type: 'Estándar', conc: '2.5', df: 1, height: 70.8, rtShift: 0.01 },
+        { name: 'STD_5.0_ppm.ch', type: 'Estándar', conc: '5.0', df: 1, height: 141.6, rtShift: -0.005 },
+        { name: 'STD_10.0_ppm.ch', type: 'Estándar', conc: '10.0', df: 1, height: 284.1, rtShift: 0.008 },
+        { name: 'Muestra_Suelo_A1.ch', type: 'Muestra', conc: '', df: 2, height: 96.4, rtShift: 0.012 },
+        { name: 'Muestra_Suelo_B2.ch', type: 'Muestra', conc: '', df: 5, height: 188.5, rtShift: -0.008 },
+      ];
+
+      const nPoints = 1000;
+      const tMax = 10.0; // 0 a 10 min
+      const baseRt = 4.78;
+      const sigma = 0.095;
+
+      state.analyteName = 'Sulfametazina (SMZ)';
+      state.concUnit = 'mg/L';
+      state.rtStart = 4.45;
+      state.rtEnd = 5.18;
+
+      state.runs = specs.map((sp, idx) => {
+        const times = new Float64Array(nPoints);
+        const signals = new Float64Array(nPoints);
+
+        // Semilla pseudoaleatoria determinista para ruido realista
+        let seed = (idx + 1) * 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        for (let i = 0; i < nPoints; i++) {
+          const t = (i / (nPoints - 1)) * tMax;
+          times[i] = t;
+
+          // Deriva suave de línea base + pico de frente de solvente + pico de interferente + pico analito
+          const drift = 1.8 + 0.18 * t + 0.35 * Math.sin(t * 0.7);
+          const solventFront = syntheticPeak(t, 1.35, 38 + idx * 1.5, 0.14);
+          const matrixPeak = sp.type === 'Muestra' ? syntheticPeak(t, 3.25, 22 + idx * 3, 0.12) : 0;
+          const analytePeak = syntheticPeak(t, baseRt + sp.rtShift, sp.height, sigma);
+          const noise = (rand() - 0.5) * 0.65;
+
+          signals[i] = drift + solventFront + matrixPeak + analytePeak + noise;
+        }
+
+        return {
+          id: generateId(),
+          name: sp.name,
+          folder: 'Secuencia_Ejemplo.D',
+          format: 'Sintético',
+          times,
+          signals,
+          visible: true,
+          color: TRACE_COLORS[idx % TRACE_COLORS.length],
+          type: sp.type,
+          conc: sp.conc,
+          df: sp.df,
+          peakRt: null,
+          height: null,
+          area: null,
+        };
+      });
+
+      integrateAllRuns(false);
+      showToast('Secuencia de ejemplo cargada e integrada (5 estándares + 2 muestras).', 'success');
+      renderApp();
+    }
+
+    /* =======================================================================
+       6. MOTOR DE INTEGRACIÓN (REGLA DEL TRAPECIO + LÍNEA BASE LINEAL)
+       ======================================================================= */
+
+    /**
+     * Interpola linealmente la señal en un tiempo exacto tQuery.
+     */
+    function interpolateSignal(times, signals, tQuery) {
+      const n = times.length;
+      if (tQuery <= times[0]) return signals[0];
+      if (tQuery >= times[n - 1]) return signals[n - 1];
+
+      // Búsqueda binaria
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (times[mid] <= tQuery) lo = mid;
+        else hi = mid;
+      }
+      const frac = (tQuery - times[lo]) / (times[hi] - times[lo] || 1);
+      return signals[lo] + frac * (signals[hi] - signals[lo]);
+    }
+
+    /**
+     * Integra una corrida entre rtStart y rtEnd (en minutos).
+     * Área en mAU·s (multiplicando dt en min por 60), altura neta en mAU y RT del máximo en min.
+     */
+    function integrateRun(run, rtStart, rtEnd) {
+      if (!(rtEnd > rtStart) || !run.times || run.times.length < 2) {
+        run.peakRt = null;
+        run.height = null;
+        run.area = null;
+        return;
+      }
+
+      const t0 = rtStart;
+      const t1 = rtEnd;
+      const y0 = interpolateSignal(run.times, run.signals, t0);
+      const y1 = interpolateSignal(run.times, run.signals, t1);
+      const slopeBase = (y1 - y0) / (t1 - t0);
+
+      // Construir subarreglo exacto [t0, ..., puntos internos, ..., t1]
+      const subT = [t0];
+      const subNetY = [0]; // en t0 la señal neta sobre la línea base es 0
+
+      let maxNetY = -Infinity;
+      let peakRt = t0;
+
+      for (let i = 0; i < run.times.length; i++) {
+        const t = run.times[i];
+        if (t > t0 && t < t1) {
+          const baseY = y0 + slopeBase * (t - t0);
+          const netY = run.signals[i] - baseY;
+          subT.push(t);
+          subNetY.push(netY);
+          if (netY > maxNetY) {
+            maxNetY = netY;
+            peakRt = t;
+          }
+        }
+      }
+
+      subT.push(t1);
+      subNetY.push(0);
+
+      // Regla del trapecio (dt en min * 60 -> segundos -> mAU·s)
+      let areaMin = 0;
+      for (let i = 0; i < subT.length - 1; i++) {
+        const dt = subT[i + 1] - subT[i];
+        areaMin += 0.5 * (subNetY[i] + subNetY[i + 1]) * dt;
+      }
+
+      const areaSec = areaMin * 60;
+      run.peakRt = maxNetY > -Infinity ? peakRt : (t0 + t1) / 2;
+      run.height = maxNetY > -Infinity ? Math.max(0, maxNetY) : 0;
+      run.area = Math.max(0, areaSec);
+    }
+
+    function integrateAllRuns(notify = true) {
+      if (!(state.rtEnd > state.rtStart)) {
+        showToast('RT fin debe ser estrictamente mayor que RT inicio.', 'error');
+        return;
+      }
+      state.runs.forEach((r) => integrateRun(r, state.rtStart, state.rtEnd));
+      if (notify) {
+        showToast(`Lote integrado (${state.runs.length} corridas) entre ${state.rtStart.toFixed(2)} y ${state.rtEnd.toFixed(2)} min.`, 'success');
+      }
+    }
+
+    /* =======================================================================
+       7. REGRESIÓN DE CALIBRACIÓN (OLS, PONDERADA 1/x Y 1/x²)
+       ======================================================================= */
+
+    function calculateRegression() {
+      const stdPoints = state.runs
+        .filter((r) => r.type === 'Estándar' && r.area !== null && isFinite(parseFloat(r.conc)) && parseFloat(r.conc) > 0)
+        .map((r) => ({
+          name: r.name,
+          x: parseFloat(r.conc),
+          y: r.area,
+        }))
+        .sort((a, b) => a.x - b.x);
+
+      if (stdPoints.length < 2) return null;
+
+      const model = state.regressionModel;
+      const weights = stdPoints.map((p) => {
+        if (model === 'w1x') return 1 / p.x;
+        if (model === 'w1x2') return 1 / (p.x * p.x);
+        return 1;
+      });
+
+      let sumW = 0, sumWX = 0, sumWY = 0, sumWX2 = 0, sumWXY = 0, sumWY2 = 0;
+      for (let i = 0; i < stdPoints.length; i++) {
+        const w = weights[i];
+        const x = stdPoints[i].x;
+        const y = stdPoints[i].y;
+        sumW += w;
+        sumWX += w * x;
+        sumWY += w * y;
+        sumWX2 += w * x * x;
+        sumWXY += w * x * y;
+        sumWY2 += w * y * y;
+      }
+
+      const denom = sumW * sumWX2 - sumWX * sumWX;
+      if (denom === 0) return null;
+
+      const m = (sumW * sumWXY - sumWX * sumWY) / denom;
+      const b = (sumWY - m * sumWX) / sumW;
+
+      // R² ponderado
+      const meanY = sumWY / sumW;
+      let ssTot = 0, ssRes = 0;
+      for (let i = 0; i < stdPoints.length; i++) {
+        const w = weights[i];
+        const yHat = m * stdPoints[i].x + b;
+        ssTot += w * Math.pow(stdPoints[i].y - meanY, 2);
+        ssRes += w * Math.pow(stdPoints[i].y - yHat, 2);
+      }
+      const r2 = ssTot === 0 ? 0 : Math.max(0, 1 - ssRes / ssTot);
+
+      // Error estándar de la regresión (Sy/x) sobre residuos no ponderados para LOD/LOQ estándar ICH
+      let ssResUnweighted = 0;
+      for (let i = 0; i < stdPoints.length; i++) {
+        const yHat = m * stdPoints[i].x + b;
+        ssResUnweighted += Math.pow(stdPoints[i].y - yHat, 2);
+      }
+      const n = stdPoints.length;
+      const syx = n > 2 ? Math.sqrt(ssResUnweighted / (n - 2)) : 0;
+      const lod = m !== 0 ? (3.3 * syx) / Math.abs(m) : 0;
+      const loq = m !== 0 ? (10 * syx) / Math.abs(m) : 0;
+
+      return {
+        model,
+        n,
+        m,
+        b,
+        r2,
+        syx,
+        lod,
+        loq,
+        points: stdPoints,
+      };
+    }
+
+    function getQuantifiedSamples(reg) {
+      return state.runs
+        .filter((r) => r.type === 'Muestra')
+        .map((r) => {
+          const df = parseFloat(r.df) > 0 ? parseFloat(r.df) : 1;
+          const vialConc = reg && reg.m !== 0 && r.area !== null ? (r.area - reg.b) / reg.m : null;
+          const finalConc = vialConc !== null ? vialConc * df : null;
+          return {
+            id: r.id,
+            name: r.name,
+            peakRt: r.peakRt,
+            area: r.area,
+            vialConc,
+            df,
+            finalConc,
+          };
+        });
+    }
+
+    /* =======================================================================
+       8. CARGA DE ARCHIVOS DESDE EL NAVEGADOR
+       ======================================================================= */
+
+    async function handleFileList(fileList) {
+      const files = Array.from(fileList || []).filter((f) => {
+        const lower = f.name.toLowerCase();
+        return lower.endsWith('.ch') || lower.endsWith('.csv') || lower.endsWith('.txt');
+      });
+
+      if (files.length === 0) {
+        showToast('No se encontraron archivos .ch, .csv o .txt en la selección.', 'warning');
+        return;
+      }
+
+      let loaded = 0;
+      let failed = 0;
+
+      for (const file of files) {
+        try {
+          const lower = file.name.toLowerCase();
+          let parsed;
+          let formatLabel = 'CSV/TXT';
+
+          if (lower.endsWith('.ch')) {
+            const buf = await file.arrayBuffer();
+            parsed = parseBinaryCH(buf);
+            formatLabel = `CH v${parsed.version}`;
+          } else {
+            const txt = await file.text();
+            parsed = parseDelimitedText(txt);
+          }
+
+          // Extraer nombre de carpeta .D si viene de webkitdirectory
+          const relPath = file.webkitRelativePath || '';
+          const pathParts = relPath.split('/').filter(Boolean);
+          const folderName = pathParts.length > 1 ? pathParts[pathParts.length - 2] : '';
+          const displayName = folderName ? `${folderName} / ${file.name}` : file.name;
+
+          // Heurística simple para tipo y concentración desde el nombre
+          const upper = displayName.toUpperCase();
+          let type = 'Muestra';
+          let conc = '';
+          if (upper.includes('BLK') || upper.includes('BLANCO') || upper.includes('BLANK')) {
+            type = 'Blanco';
+          } else if (upper.includes('STD') || upper.includes('CAL') || upper.includes('PATRON')) {
+            type = 'Estándar';
+            const match = displayName.match(/(\d+(?:[.,]\d+)?)/);
+            if (match) conc = match[1].replace(',', '.');
+          }
+
+          const run = {
+            id: generateId(),
+            name: displayName,
+            folder: folderName,
+            format: formatLabel,
+            times: parsed.times,
+            signals: parsed.signals,
+            visible: state.runs.length < 10, // Mostrar automáticamente las primeras 10 para claridad visual
+            color: TRACE_COLORS[state.runs.length % TRACE_COLORS.length],
+            type,
+            conc,
+            df: 1,
+            peakRt: null,
+            height: null,
+            area: null,
+          };
+
+          integrateRun(run, state.rtStart, state.rtEnd);
+          state.runs.push(run);
+          loaded++;
+        } catch (err) {
+          console.warn(`Error leyendo ${file.name}:`, err);
+          failed++;
+        }
+      }
+
+      if (loaded > 0) {
+        showToast(
+          `Se cargaron ${loaded} cromatograma(s)${failed > 0 ? ` (${failed} omitidos por formato)` : ''}.`,
+          failed > 0 ? 'warning' : 'success'
+        );
+        renderApp();
+      } else {
+        showToast('No se pudo leer ningún archivo válido. Verifica el formato .ch o .csv/.txt.', 'error');
+      }
+    }
+
+    /* =======================================================================
+       9. GRÁFICOS EN CANVAS DE ALTA RESOLUCIÓN
+       ======================================================================= */
+
+    function drawChromatogramCanvas() {
+      const canvas = document.getElementById('chrom-canvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const width = parent.clientWidth;
+      const height = parent.clientHeight || 360;
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // Fondo
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(0, 0, width, height);
+
+      const visibleRuns = state.runs.filter((r) => r.visible);
+      if (visibleRuns.length === 0) {
+        ctx.fillStyle = '#737373';
+        ctx.font = '13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Carga archivos o presiona "Cargar secuencia de ejemplo" para visualizar cromatogramas.', width / 2, height / 2);
+        return;
+      }
+
+      const pad = { top: 22, right: 24, bottom: 42, left: 62 };
+      const plotW = Math.max(10, width - pad.left - pad.right);
+      const plotH = Math.max(10, height - pad.top - pad.bottom);
+
+      let minT = Infinity, maxT = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const r of visibleRuns) {
+        if (r.times[0] < minT) minT = r.times[0];
+        if (r.times[r.times.length - 1] > maxT) maxT = r.times[r.times.length - 1];
+        for (let i = 0; i < r.signals.length; i++) {
+          const y = r.signals[i];
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+
+      if (!(maxT > minT)) maxT = minT + 1;
+      const yRange = maxY - minY || 1;
+      minY -= yRange * 0.05;
+      maxY += yRange * 0.1;
+
+      const xMap = (t) => pad.left + ((t - minT) / (maxT - minT)) * plotW;
+      const yMap = (y) => pad.top + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+      // Cuadrícula y ejes
+      ctx.strokeStyle = '#262626';
+      ctx.lineWidth = 1;
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#a3a3a3';
+
+      const yTicks = 5;
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= yTicks; i++) {
+        const yVal = minY + (i / yTicks) * (maxY - minY);
+        const py = yMap(yVal);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yVal.toFixed(1), pad.left - 8, py + 4);
+      }
+
+      const xTicks = 8;
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= xTicks; i++) {
+        const tVal = minT + (i / xTicks) * (maxT - minT);
+        const px = xMap(tVal);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(tVal.toFixed(1), px, pad.top + plotH + 18);
+      }
+
+      // Banda vertical de ventana de integración
+      if (state.rtEnd > state.rtStart) {
+        const rx1 = Math.max(pad.left, xMap(state.rtStart));
+        const rx2 = Math.min(pad.left + plotW, xMap(state.rtEnd));
+        if (rx2 > rx1) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.fillRect(rx1, pad.top, rx2 - rx1, plotH);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(rx1, pad.top); ctx.lineTo(rx1, pad.top + plotH);
+          ctx.moveTo(rx2, pad.top); ctx.lineTo(rx2, pad.top + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // Dibujar cada corrida visible: sombreado de pico + línea base + traza
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      for (const r of visibleRuns) {
+        // Sombreado de área integrada y línea base lineal
+        if (state.rtEnd > state.rtStart) {
+          const yStart = interpolateSignal(r.times, r.signals, state.rtStart);
+          const yEnd = interpolateSignal(r.times, r.signals, state.rtEnd);
+
+          ctx.beginPath();
+          ctx.moveTo(xMap(state.rtStart), yMap(yStart));
+          for (let i = 0; i < r.times.length; i++) {
+            if (r.times[i] > state.rtStart && r.times[i] < state.rtEnd) {
+              ctx.lineTo(xMap(r.times[i]), yMap(r.signals[i]));
+            }
+          }
+          ctx.lineTo(xMap(state.rtEnd), yMap(yEnd));
+          ctx.closePath();
+          ctx.fillStyle = r.color + '26'; // ~15% opacidad
+          ctx.fill();
+
+          // Línea base lineal entre inicio y fin
+          ctx.beginPath();
+          ctx.moveTo(xMap(state.rtStart), yMap(yStart));
+          ctx.lineTo(xMap(state.rtEnd), yMap(yEnd));
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Traza completa del cromatograma
+        ctx.beginPath();
+        const step = Math.max(1, Math.floor(r.times.length / (plotW * 2)));
+        for (let i = 0; i < r.times.length; i += step) {
+          const px = xMap(r.times[i]);
+          const py = yMap(r.signals[i]);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Bordes de ejes
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      // Etiquetas de ejes
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tiempo de retención (min)', pad.left + plotW / 2, height - 8);
+
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Señal DAD (mAU)', 0, 0);
+      ctx.restore();
+    }
+
+    function drawCalibrationCanvas(reg) {
+      const canvas = document.getElementById('cal-canvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const width = parent.clientWidth;
+      const height = parent.clientHeight || 320;
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(0, 0, width, height);
+
+      if (!reg) {
+        ctx.fillStyle = '#737373';
+        ctx.font = '13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Se requieren al menos 2 estándares integrados con concentración > 0.', width / 2, height / 2);
+        return;
+      }
+
+      const pad = { top: 20, right: 24, bottom: 44, left: 68 };
+      const plotW = Math.max(10, width - pad.left - pad.right);
+      const plotH = Math.max(10, height - pad.top - pad.bottom);
+
+      const maxX = Math.max(...reg.points.map((p) => p.x)) * 1.08 || 1;
+      const maxY = Math.max(...reg.points.map((p) => p.y), reg.m * maxX + reg.b) * 1.1 || 1;
+
+      const xMap = (x) => pad.left + (x / maxX) * plotW;
+      const yMap = (y) => pad.top + plotH - (y / maxY) * plotH;
+
+      // Cuadrícula
+      ctx.strokeStyle = '#262626';
+      ctx.lineWidth = 1;
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#a3a3a3';
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 5; i++) {
+        const yVal = (i / 5) * maxY;
+        const py = yMap(yVal);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yVal.toFixed(0), pad.left - 8, py + 4);
+      }
+
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 5; i++) {
+        const xVal = (i / 5) * maxX;
+        const px = xMap(xVal);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(xVal.toFixed(2), px, pad.top + plotH + 18);
+      }
+
+      // Recta ajustada
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xMap(0), yMap(reg.b));
+      ctx.lineTo(xMap(maxX), yMap(reg.m * maxX + reg.b));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Puntos experimentales
+      for (const pt of reg.points) {
+        ctx.beginPath();
+        ctx.arc(xMap(pt.x), yMap(pt.y), 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Ejes
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      // Etiquetas
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Concentración (${state.concUnit})`, pad.left + plotW / 2, height - 8);
+
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Área integrada (mAU·s)', 0, 0);
+      ctx.restore();
+    }
+
+    /* =======================================================================
+       10. EXPORTACIÓN A EXCEL (.XLSX) Y CSV
+       ======================================================================= */
+
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('SheetJS no se pudo cargar. Usa la exportación a CSV.', 'error');
+        return;
+      }
+      if (state.runs.length === 0) {
+        showToast('No hay corridas cargadas para exportar.', 'warning');
+        return;
+      }
+
+      const reg = calculateRegression();
+
+      // Hoja 1: Resultados_Lote
+      const batchRows = state.runs.map((r) => {
+        const df = parseFloat(r.df) > 0 ? parseFloat(r.df) : 1;
+        const vialConc = r.type === 'Muestra' && reg && reg.m !== 0 && r.area !== null
+          ? (r.area - reg.b) / reg.m
+          : null;
+        const finalConc = vialConc !== null ? vialConc * df : null;
+
+        return {
+          Archivo: r.name,
+          Formato: r.format,
+          Tipo: r.type,
+          Analito: state.analyteName,
+          [`Conc_Estandar (${state.concUnit})`]: r.type === 'Estándar' ? (parseFloat(r.conc) || '') : '',
+          Factor_Dilucion: r.type === 'Muestra' ? df : 1,
+          'RT_Pico (min)': r.peakRt !== null ? +r.peakRt.toFixed(4) : '',
+          'Altura_Neta (mAU)': r.height !== null ? +r.height.toFixed(3) : '',
+          'Area_Integrada (mAU*s)': r.area !== null ? +r.area.toFixed(3) : '',
+          [`Conc_Vial (${state.concUnit})`]: vialConc !== null ? +vialConc.toFixed(4) : '',
+          [`Conc_Final (${state.concUnit})`]: finalConc !== null ? +finalConc.toFixed(4) : '',
+        };
+      });
+
+      // Hoja 2: Calibracion
+      const modelNames = {
+        ols: 'Mínimos Cuadrados Ordinarios (OLS)',
+        w1x: 'Regresión Ponderada (1/x)',
+        w1x2: 'Regresión Ponderada (1/x²)',
+      };
+
+      const calRows = reg
+        ? [
+            { Parametro: 'Analito', Valor: state.analyteName },
+            { Parametro: 'Unidad de Concentración', Valor: state.concUnit },
+            { Parametro: 'Ventana de Integración (min)', Valor: `${state.rtStart} - ${state.rtEnd}` },
+            { Parametro: 'Modelo de Regresión', Valor: modelNames[reg.model] },
+            { Parametro: 'Número de Estándares (n)', Valor: reg.n },
+            { Parametro: 'Pendiente (m)', Valor: +reg.m.toFixed(6) },
+            { Parametro: 'Intercepto (b)', Valor: +reg.b.toFixed(6) },
+            { Parametro: 'Coeficiente de Determinación (R²)', Valor: +reg.r2.toFixed(6) },
+            { Parametro: 'Error Estándar (Sy/x)', Valor: +reg.syx.toFixed(6) },
+            { Parametro: `LOD (3.3*Sy/x/|m|) [${state.concUnit}]`, Valor: +reg.lod.toFixed(5) },
+            { Parametro: `LOQ (10*Sy/x/|m|) [${state.concUnit}]`, Valor: +reg.loq.toFixed(5) },
+          ]
+        : [{ Parametro: 'Estado', Valor: 'Sin curva de calibración válida (se requieren >= 2 estándares).' }];
+
+      const wb = XLSX.utils.book_new();
+      const wsBatch = XLSX.utils.json_to_sheet(batchRows);
+      const wsCal = XLSX.utils.json_to_sheet(calRows);
+
+      XLSX.utils.book_append_sheet(wb, wsBatch, 'Resultados_Lote');
+      XLSX.utils.book_append_sheet(wb, wsCal, 'Calibracion');
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `HPLC_DAD_${state.analyteName.replace(/[^a-zA-Z0-9]/g, '_')}_${stamp}.xlsx`);
+      showToast('Archivo Excel (.xlsx) exportado con hojas Resultados_Lote y Calibracion.', 'success');
+    }
+
+    function exportToCSV() {
+      if (state.runs.length === 0) {
+        showToast('No hay corridas cargadas para exportar.', 'warning');
+        return;
+      }
+      const reg = calculateRegression();
+      const headers = [
+        'Archivo',
+        'Tipo',
+        `Conc_Estandar_${state.concUnit}`,
+        'Factor_Dilucion',
+        'RT_Pico_min',
+        'Altura_Neta_mAU',
+        'Area_mAU_s',
+        `Conc_Vial_${state.concUnit}`,
+        `Conc_Final_${state.concUnit}`,
+      ];
+
+      const rows = state.runs.map((r) => {
+        const df = parseFloat(r.df) > 0 ? parseFloat(r.df) : 1;
+        const vial = r.type === 'Muestra' && reg && reg.m !== 0 && r.area !== null ? (r.area - reg.b) / reg.m : null;
+        const fin = vial !== null ? vial * df : null;
+        return [
+          `"${r.name.replace(/"/g, '""')}"`,
+          r.type,
+          r.type === 'Estándar' ? r.conc : '',
+          r.type === 'Muestra' ? df : 1,
+          r.peakRt !== null ? r.peakRt.toFixed(4) : '',
+          r.height !== null ? r.height.toFixed(3) : '',
+          r.area !== null ? r.area.toFixed(3) : '',
+          vial !== null ? vial.toFixed(4) : '',
+          fin !== null ? fin.toFixed(4) : '',
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HPLC_DAD_Resultados_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV descargado correctamente.', 'success');
+    }
+
+    /* =======================================================================
+       11. RENDERIZADO DE INTERFAZ Y 3 VISTAS PRINCIPALES
+       ======================================================================= */
+
+    function updateSidebarCounters() {
+      const total = state.runs.length;
+      const stds = state.runs.filter((r) => r.type === 'Estándar').length;
+      const samples = state.runs.filter((r) => r.type === 'Muestra').length;
+      document.getElementById('sidebar-count-total').textContent = total;
+      document.getElementById('sidebar-count-split').textContent = `${stds} / ${samples}`;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map((item) => {
+        const active = state.activeTab === item.id;
+        return `
+          <button data-tab="${item.id}" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-colors ${
+            active
+              ? 'bg-sky-900/40 text-sky-400 border border-sky-800/60'
+              : 'text-neutral-400 hover:bg-neutral-800/80 hover:text-neutral-200 border border-transparent'
+          }">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+            <span class="leading-snug">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.activeTab = btn.dataset.tab;
+          toggleMobileMenu(false);
+          renderApp();
+        };
+      });
+      updateSidebarCounters();
+    }
+
+    function renderApp() {
+      renderSidebar();
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'chromatograms') renderChromatogramsView(main);
+      else if (state.activeTab === 'calibration') renderCalibrationView(main);
+      else renderExportView(main);
+    }
+
+    /* ----- VISTA 1: CROMATOGRAMAS E INTEGRACIÓN ----- */
+    function renderChromatogramsView(container) {
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <!-- Encabezado y botones de carga -->
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Cromatogramas e Integración</h2>
+              <p class="text-sm text-neutral-400 mt-1">Lectura local de carpetas .D, archivos binarios .ch y tablas .csv/.txt.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-load-folder" class="bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+                📁 Cargar Carpeta (.D / .ch)
+              </button>
+              <button id="btn-load-files" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border border-neutral-700 transition">
+                📄 Archivos (.ch, .csv, .txt)
+              </button>
+              <button id="btn-load-example" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+                ✨ Cargar secuencia de ejemplo
+              </button>
+              ${
+                state.runs.length > 0
+                  ? '<button id="btn-clear-runs" class="bg-red-950/60 hover:bg-red-900/70 text-red-300 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold border border-red-900/70 transition">Limpiar</button>'
+                  : ''
+              }
+            </div>
+          </div>
+
+          <!-- Controles de integración -->
+          <div class="bg-neutral-900 p-4 rounded-xl border border-neutral-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold text-neutral-400 uppercase mb-1">Nombre del Analito</label>
+              <input id="ctrl-analyte" type="text" value="${escapeHtml(state.analyteName)}"
+                class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm text-white outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-neutral-400 uppercase mb-1">RT Inicio (min)</label>
+              <input id="ctrl-rt-start" type="number" step="0.01" value="${state.rtStart}"
+                class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm font-mono text-white outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-neutral-400 uppercase mb-1">RT Fin (min)</label>
+              <input id="ctrl-rt-end" type="number" step="0.01" value="${state.rtEnd}"
+                class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg text-sm font-mono text-white outline-none focus:border-sky-500" />
+            </div>
+            <button id="btn-integrate-all" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow">
+              Integrar todo el lote
+            </button>
+          </div>
+
+          <!-- Gráfico interactivo -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <span class="font-bold text-neutral-300 uppercase tracking-wider">Superposición Cromatográfica</span>
+              <span class="text-neutral-400 font-mono">Ventana: ${state.rtStart.toFixed(2)} – ${state.rtEnd.toFixed(2)} min | Trapecio + línea base lineal</span>
+            </div>
+            <div class="w-full h-[340px] sm:h-[380px] relative rounded-lg overflow-hidden border border-neutral-800">
+              <canvas id="chrom-canvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Tabla del lote -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+            <div class="px-4 py-3 border-b border-neutral-800 flex justify-between items-center">
+              <h3 class="text-sm font-bold text-neutral-200">Lote de Corridas (${state.runs.length})</h3>
+              <span class="text-[11px] text-neutral-400">Edita tipo, concentración y factor de dilución directamente en la tabla</span>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-xs text-left text-neutral-300 whitespace-nowrap">
+                <thead class="bg-neutral-950 text-neutral-400 uppercase text-[10px] border-b border-neutral-800">
+                  <tr>
+                    <th class="p-3 text-center">Ver</th>
+                    <th class="p-3">Archivo</th>
+                    <th class="p-3">Tipo</th>
+                    <th class="p-3">Conc. (${escapeHtml(state.concUnit)})</th>
+                    <th class="p-3">Factor Dil.</th>
+                    <th class="p-3 text-right">RT Pico (min)</th>
+                    <th class="p-3 text-right">Altura (mAU)</th>
+                    <th class="p-3 text-right">Área (mAU·s)</th>
+                    <th class="p-3 text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${
+                    state.runs.length === 0
+                      ? '<tr><td colspan="9" class="p-8 text-center text-neutral-500 italic">No hay corridas cargadas. Usa los botones superiores para importar datos o cargar el ejemplo.</td></tr>'
+                      : state.runs
+                          .map(
+                            (r) => `
+                            <tr class="border-b border-neutral-800/70 hover:bg-neutral-800/30">
+                              <td class="p-2.5 text-center">
+                                <input data-toggle-vis="${r.id}" type="checkbox" ${r.visible ? 'checked' : ''} class="w-4 h-4 accent-sky-500 cursor-pointer" />
+                              </td>
+                              <td class="p-2.5">
+                                <div class="flex items-center gap-2">
+                                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
+                                  <span class="font-medium text-white max-w-[220px] truncate" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</span>
+                                </div>
+                              </td>
+                              <td class="p-2.5">
+                                <select data-run-type="${r.id}" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-sky-500">
+                                  ${['Estándar', 'Muestra', 'Blanco'].map((t) => `<option value="${t}" ${r.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                </select>
+                              </td>
+                              <td class="p-2.5">
+                                <input data-run-conc="${r.id}" type="number" step="any" value="${escapeHtml(r.conc)}" placeholder="—"
+                                  ${r.type !== 'Estándar' ? 'disabled' : ''}
+                                  class="w-20 bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-xs font-mono text-white disabled:opacity-30 outline-none focus:border-sky-500" />
+                              </td>
+                              <td class="p-2.5">
+                                <input data-run-df="${r.id}" type="number" step="any" min="0.001" value="${r.df}"
+                                  ${r.type !== 'Muestra' ? 'disabled' : ''}
+                                  class="w-16 bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-xs font-mono text-white disabled:opacity-30 outline-none focus:border-sky-500" />
+                              </td>
+                              <td class="p-2.5 text-right font-mono text-neutral-300">${r.peakRt !== null ? r.peakRt.toFixed(3) : '—'}</td>
+                              <td class="p-2.5 text-right font-mono text-indigo-300">${r.height !== null ? r.height.toFixed(2) : '—'}</td>
+                              <td class="p-2.5 text-right font-mono font-bold text-sky-400">${r.area !== null ? r.area.toFixed(2) : '—'}</td>
+                              <td class="p-2.5 text-center">
+                                <button data-del-run="${r.id}" class="text-neutral-500 hover:text-red-400 px-1.5 py-0.5 rounded transition" title="Eliminar corrida">&times;</button>
+                              </td>
+                            </tr>
+                          `
+                          )
+                          .join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Enlazar eventos
+      document.getElementById('btn-load-folder').onclick = () => document.getElementById('input-folder').click();
+      document.getElementById('btn-load-files').onclick = () => document.getElementById('input-files').click();
+      document.getElementById('btn-load-example').onclick = loadExampleSequence;
+
+      const btnClear = document.getElementById('btn-clear-runs');
+      if (btnClear) {
+        btnClear.onclick = () => {
+          state.runs = [];
+          showToast('Lote vaciado.', 'warning');
+          renderApp();
+        };
+      }
+
+      document.getElementById('ctrl-analyte').oninput = (e) => (state.analyteName = e.target.value);
+      document.getElementById('ctrl-rt-start').oninput = (e) => {
+        const v = parseFloat(e.target.value);
+        if (isFinite(v)) {
+          state.rtStart = v;
+          drawChromatogramCanvas();
+        }
+      };
+      document.getElementById('ctrl-rt-end').oninput = (e) => {
+        const v = parseFloat(e.target.value);
+        if (isFinite(v)) {
+          state.rtEnd = v;
+          drawChromatogramCanvas();
+        }
+      };
+
+      document.getElementById('btn-integrate-all').onclick = () => {
+        integrateAllRuns(true);
+        renderChromatogramsView(container);
+      };
+
+      container.querySelectorAll('[data-toggle-vis]').forEach((cb) => {
+        cb.onchange = (e) => {
+          const run = state.runs.find((r) => r.id === e.target.dataset.toggleVis);
+          if (run) {
+            run.visible = e.target.checked;
+            drawChromatogramCanvas();
+          }
+        };
+      });
+
+      container.querySelectorAll('[data-run-type]').forEach((sel) => {
+        sel.onchange = (e) => {
+          const run = state.runs.find((r) => r.id === e.target.dataset.runType);
+          if (run) {
+            run.type = e.target.value;
+            renderApp();
+          }
+        };
+      });
+
+      container.querySelectorAll('[data-run-conc]').forEach((inp) => {
+        inp.oninput = (e) => {
+          const run = state.runs.find((r) => r.id === e.target.dataset.runConc);
+          if (run) run.conc = e.target.value;
+        };
+      });
+
+      container.querySelectorAll('[data-run-df]').forEach((inp) => {
+        inp.oninput = (e) => {
+          const run = state.runs.find((r) => r.id === e.target.dataset.runDf);
+          if (run) run.df = parseFloat(e.target.value) || 1;
+        };
+      });
+
+      container.querySelectorAll('[data-del-run]').forEach((btn) => {
+        btn.onclick = (e) => {
+          state.runs = state.runs.filter((r) => r.id !== e.target.dataset.delRun);
+          renderApp();
+        };
+      });
+
+      drawChromatogramCanvas();
+    }
+
+    /* ----- VISTA 2: CURVA DE CALIBRACIÓN Y CUANTIFICACIÓN ----- */
+    function renderCalibrationView(container) {
+      const reg = calculateRegression();
+      const samples = getQuantifiedSamples(reg);
+
+      container.innerHTML = `
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div class="flex flex-wrap justify-between items-end gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Curva de Calibración y Cuantificación</h2>
+              <p class="text-sm text-neutral-400 mt-1">Analito: <strong class="text-white">${escapeHtml(state.analyteName)}</strong></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Modelo de Regresión</label>
+                <select id="cal-model-select" class="bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-sky-500">
+                  <option value="ols" ${state.regressionModel === 'ols' ? 'selected' : ''}>Mínimos Cuadrados Ordinarios (OLS)</option>
+                  <option value="w1x" ${state.regressionModel === 'w1x' ? 'selected' : ''}>Ponderada 1/x</option>
+                  <option value="w1x2" ${state.regressionModel === 'w1x2' ? 'selected' : ''}>Ponderada 1/x²</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Unidad Conc.</label>
+                <input id="cal-unit-input" type="text" value="${escapeHtml(state.concUnit)}"
+                  class="w-24 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-sky-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjetas de métricas -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+              <p class="text-[10px] font-bold text-indigo-400 uppercase">Pendiente (m)</p>
+              <p class="text-lg font-mono font-bold text-white mt-1">${reg ? reg.m.toFixed(4) : '—'}</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+              <p class="text-[10px] font-bold text-indigo-400 uppercase">Intercepto (b)</p>
+              <p class="text-lg font-mono font-bold text-white mt-1">${reg ? reg.b.toFixed(3) : '—'}</p>
+            </div>
+            <div class="bg-neutral-900 border ${reg && reg.r2 >= 0.99 ? 'border-emerald-800/80' : 'border-neutral-800'} p-4 rounded-xl">
+              <p class="text-[10px] font-bold ${reg && reg.r2 >= 0.99 ? 'text-emerald-400' : 'text-amber-400'} uppercase">R²</p>
+              <p class="text-lg font-mono font-bold text-white mt-1">${reg ? reg.r2.toFixed(5) : '—'}</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-4 rounded-xl">
+              <p class="text-[10px] font-bold text-neutral-400 uppercase">Sy/x</p>
+              <p class="text-lg font-mono font-bold text-neutral-200 mt-1">${reg ? reg.syx.toFixed(3) : '—'}</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-4 rounded-xl" title="3.3 × Sy/x / |m|">
+              <p class="text-[10px] font-bold text-sky-400 uppercase">LOD (${escapeHtml(state.concUnit)})</p>
+              <p class="text-lg font-mono font-bold text-sky-300 mt-1">${reg ? reg.lod.toFixed(4) : '—'}</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-4 rounded-xl" title="10 × Sy/x / |m|">
+              <p class="text-[10px] font-bold text-sky-400 uppercase">LOQ (${escapeHtml(state.concUnit)})</p>
+              <p class="text-lg font-mono font-bold text-sky-300 mt-1">${reg ? reg.loq.toFixed(4) : '—'}</p>
+            </div>
+          </div>
+
+          <!-- Gráfico de calibración -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <span class="font-bold text-neutral-300 uppercase tracking-wider">Recta de Calibración</span>
+              ${
+                reg
+                  ? `<span class="font-mono text-indigo-300">y = ${reg.m.toFixed(4)}x ${reg.b >= 0 ? '+' : '−'} ${Math.abs(reg.b).toFixed(3)} (n = ${reg.n})</span>`
+                  : '<span class="text-neutral-500">Sin datos suficientes</span>'
+              }
+            </div>
+            <div class="w-full h-[320px] relative rounded-lg overflow-hidden border border-neutral-800">
+              <canvas id="cal-canvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Tabla de muestras cuantificadas -->
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+            <div class="px-4 py-3 border-b border-neutral-800">
+              <h3 class="text-sm font-bold text-neutral-200">Muestras Cuantificadas (${samples.length})</h3>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-xs text-left text-neutral-300 whitespace-nowrap">
+                <thead class="bg-neutral-950 text-neutral-400 uppercase text-[10px] border-b border-neutral-800">
+                  <tr>
+                    <th class="p-3">Muestra</th>
+                    <th class="p-3 text-right">RT Pico (min)</th>
+                    <th class="p-3 text-right">Área (mAU·s)</th>
+                    <th class="p-3 text-right">Conc. en Vial (${escapeHtml(state.concUnit)})</th>
+                    <th class="p-3 text-right">Factor Dil.</th>
+                    <th class="p-3 text-right">Conc. Final (${escapeHtml(state.concUnit)})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${
+                    samples.length === 0
+                      ? '<tr><td colspan="6" class="p-8 text-center text-neutral-500 italic">No hay corridas clasificadas como "Muestra".</td></tr>'
+                      : samples
+                          .map(
+                            (s) => `
+                            <tr class="border-b border-neutral-800/70 hover:bg-neutral-800/30">
+                              <td class="p-3 font-medium text-white">${escapeHtml(s.name)}</td>
+                              <td class="p-3 text-right font-mono">${s.peakRt !== null ? s.peakRt.toFixed(3) : '—'}</td>
+                              <td class="p-3 text-right font-mono text-sky-400">${s.area !== null ? s.area.toFixed(2) : '—'}</td>
+                              <td class="p-3 text-right font-mono">${s.vialConc !== null ? s.vialConc.toFixed(4) : '—'}</td>
+                              <td class="p-3 text-right font-mono">${s.df}×</td>
+                              <td class="p-3 text-right font-mono font-bold text-emerald-400">${s.finalConc !== null ? s.finalConc.toFixed(4) : '—'}</td>
+                            </tr>
+                          `
+                          )
+                          .join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('cal-model-select').onchange = (e) => {
+        state.regressionModel = e.target.value;
+        renderCalibrationView(container);
+      };
+
+      document.getElementById('cal-unit-input').oninput = (e) => {
+        state.concUnit = e.target.value || 'mg/L';
+        drawCalibrationCanvas(calculateRegression());
+      };
+
+      drawCalibrationCanvas(reg);
+    }
+
+    /* ----- VISTA 3: EXPORTACIÓN Y RESUMEN ----- */
+    function renderExportView(container) {
+      const reg = calculateRegression();
+      const samples = getQuantifiedSamples(reg);
+      const stdCount = state.runs.filter((r) => r.type === 'Estándar').length;
+      const blankCount = state.runs.filter((r) => r.type === 'Blanco').length;
+
+      container.innerHTML = `
+        <div class="w-full max-w-5xl mx-auto px-4 md:px-8 py-6 space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Exportación y Resumen</h2>
+            <p class="text-sm text-neutral-400 mt-1">Descarga tus resultados integrados y parámetros de calibración en formato Excel o CSV.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-neutral-900 border border-neutral-800 p-5 rounded-xl">
+              <p class="text-xs text-neutral-400 uppercase font-bold">Total Corridas</p>
+              <p class="text-3xl font-black text-white mt-1 font-mono">${state.runs.length}</p>
+              <p class="text-[11px] text-neutral-500 mt-1">${stdCount} estándares · ${samples.length} muestras · ${blankCount} blancos</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-5 rounded-xl">
+              <p class="text-xs text-neutral-400 uppercase font-bold">Ventana Integrada</p>
+              <p class="text-xl font-black text-sky-400 mt-2 font-mono">${state.rtStart.toFixed(2)} – ${state.rtEnd.toFixed(2)} min</p>
+              <p class="text-[11px] text-neutral-500 mt-1">Analito: ${escapeHtml(state.analyteName)}</p>
+            </div>
+            <div class="bg-neutral-900 border border-neutral-800 p-5 rounded-xl">
+              <p class="text-xs text-neutral-400 uppercase font-bold">Calidad de Ajuste (R²)</p>
+              <p class="text-3xl font-black ${reg && reg.r2 >= 0.99 ? 'text-emerald-400' : 'text-amber-400'} mt-1 font-mono">${reg ? reg.r2.toFixed(5) : '—'}</p>
+              <p class="text-[11px] text-neutral-500 mt-1">LOD: ${reg ? reg.lod.toFixed(4) + ' ' + escapeHtml(state.concUnit) : 'N/A'}</p>
+            </div>
+          </div>
+
+          <!-- Acciones de exportación -->
+          <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-4">
+            <h3 class="text-base font-bold text-white">Descargar Reporte Analítico</h3>
+            <p class="text-xs text-neutral-400 leading-relaxed">
+              El archivo Excel (<code>.xlsx</code>) incluye dos hojas estructuradas: <strong>Resultados_Lote</strong> (áreas, tiempos de retención, alturas y concentraciones finales) y <strong>Calibracion</strong> (modelo elegido, pendiente, intercepto, R², Sy/x, LOD y LOQ).
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button id="btn-export-xlsx" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-lg text-sm transition shadow-lg">
+                📊 Exportar a Excel (.xlsx)
+              </button>
+              <button id="btn-export-csv" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold px-5 py-3 rounded-lg text-sm border border-neutral-700 transition">
+                📄 Exportar a CSV (.csv)
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-export-xlsx').onclick = exportToExcel;
+      document.getElementById('btn-export-csv').onclick = exportToCSV;
+    }
+
+    /* =======================================================================
+       12. EVENTOS GLOBALES E INICIALIZACIÓN
+       ======================================================================= */
+
+    function toggleMobileMenu(forceState) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      const iconOpen = document.getElementById('icon-menu-open');
+      const iconClose = document.getElementById('icon-menu-close');
+
+      const isCurrentlyOpen = !sidebar.classList.contains('-translate-x-full');
+      const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+
+      sidebar.classList.toggle('-translate-x-full', !nextOpen);
+      backdrop.classList.toggle('hidden', !nextOpen);
+      iconOpen.classList.toggle('hidden', nextOpen);
+      iconClose.classList.toggle('hidden', !nextOpen);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => toggleMobileMenu());
+      document.getElementById('mobile-backdrop').addEventListener('click', () => toggleMobileMenu(false));
+
+      document.getElementById('input-folder').addEventListener('change', (e) => {
+        handleFileList(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('input-files').addEventListener('change', (e) => {
+        handleFileList(e.target.files);
+        e.target.value = '';
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'chromatograms') drawChromatogramCanvas();
+        if (state.activeTab === 'calibration') drawCalibrationCanvas(calculateRegression());
+      });
+
+      renderApp();
+    });
+  </script>
+</body>
+</html>
